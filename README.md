@@ -53,9 +53,9 @@ Video title
 
 There's also a `.json` next to it with the raw model output. (The sample above is from the Apex pipeline described below. Today's default model, Whisper turbo, writes the Hindi parts in Devanagari.)
 
-## How do I…
+## How to use it
 
-### …transcribe a whole playlist?
+### Transcribe a whole playlist
 
 Pass the playlist link. Videos are done one at a time:
 
@@ -65,7 +65,7 @@ uv run python transcribe.py "https://www.youtube.com/playlist?list=PLAYLIST_ID" 
 
 If the run stops (crash, closed laptop, Ctrl-C), run the same command again. Finished videos are skipped: a `.txt` file is only written once its video is complete, so it doubles as the "done" marker. If one video fails, the error is printed and the run moves on.
 
-### …run it on a Mac with little RAM?
+### Run it on a Mac with little RAM
 
 Audio is decoded in chunks, so memory stays flat however long the video is. Make the chunks smaller, or use a smaller model, if you're tight:
 
@@ -73,7 +73,7 @@ Audio is decoded in chunks, so memory stays flat however long the video is. Make
 uv run python transcribe.py "URL" --chunk-min 5 --model mlx-community/whisper-small-mlx
 ```
 
-### …get per-word timestamps?
+### Get per-word timestamps
 
 ```bash
 uv run python transcribe.py "URL" --words
@@ -81,7 +81,7 @@ uv run python transcribe.py "URL" --words
 
 The word times go into the `.json`. This roughly halves the speed. The faster route, forced alignment, is described below; it isn't wired into `transcribe.py` yet.
 
-### …force a language?
+### Force a language
 
 ```bash
 uv run python transcribe.py "URL" --language hi
@@ -89,7 +89,7 @@ uv run python transcribe.py "URL" --language hi
 
 By default the first chunk's detected language is locked in for the rest of the video. Don't force `en` on Hinglish audio: Whisper will translate it instead of transcribing it (see the results below).
 
-### …compare approaches on my own video?
+### Compare approaches on your own video
 
 `compare.py` takes a 5-minute slice of any video and runs several setups on it side by side, then writes a report:
 
@@ -105,7 +105,7 @@ uv run python compare.py "URL" --start 2190 --dur 300 --modes hi,apex,routed
 
 Leave out `--start` and it scans the whole video and picks the stretch with the most language switching. Add `--vad silero` to cut windows with Silero VAD instead of ffmpeg's silence detection. Reports land in `comparisons/`.
 
-### …get accurate timestamps from Apex?
+### Get accurate timestamps from Apex
 
 Apex writes excellent text but no timestamps inside its 30-second windows. `align.py` fixes that with a forced aligner (Meta's MMS model via torchaudio): it takes Apex's words and finds where each one is in the audio.
 
@@ -115,7 +115,7 @@ uv run python align.py "URL" --start 2190
 
 On python.org builds of Python, the aligner download can fail with an SSL certificate error. If so, prefix the command with `SSL_CERT_FILE=$(uv run python -c "import certifi;print(certifi.where())")`.
 
-### …use it for other languages?
+### Use it for other languages
 
 Hinglish is what we tested, but the pipeline isn't tied to Hindi. Pause cutting, chunking, resuming and stitching work for any language Whisper knows (about 100). Only the speech model is language-specific, and you can swap it:
 
@@ -209,3 +209,17 @@ This tool was built to support a larger project that needs exact, timestamped tr
 - **Content repurposing:** blog posts, show notes or chapter markers from long videos and podcasts.
 - **Research on code-switched speech:** a test harness (`compare.py`) for measuring how speech models handle Hindi-English switching.
 - **Datasets:** timestamped transcripts for building search or retrieval over a channel's back catalogue.
+
+## Credits
+
+Transcribing Tomato stands on the shoulders of:
+
+- [Apex](https://huggingface.co/Oriserve/Whisper-Hindi2Hinglish-Apex) by Oriserve (Apache-2.0), the Hinglish fine-tune of Whisper, used through its [MLX conversion](https://huggingface.co/knownsense/whisper-hindi-apex-mlx)
+- [mlx-whisper](https://github.com/ml-explore/mlx-examples/tree/main/whisper), which runs Whisper on Apple Silicon
+- [torchaudio's MMS forced aligner](https://pytorch.org/audio/stable/pipelines.html), for word timestamps
+- [Silero VAD](https://github.com/snakers4/silero-vad), for optional speech detection
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp), for playlists and audio downloads
+
+Each of these has its own license.
+
+**Please use this responsibly.** You're responsible for following YouTube's Terms of Service and respecting the rights of the people whose videos you download or transcribe.
