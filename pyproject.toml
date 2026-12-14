@@ -1,0 +1,18 @@
+[project]
+name = "yt-neet-trans"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = [
+    "mlx-whisper>=0.4.3",
+    "silero-vad[onnx-cpu]>=6.3",
+    "torchaudio>=2.11.1",
+    "yt-dlp>=2026.12.6",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

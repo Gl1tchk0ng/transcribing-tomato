@@ -1,0 +1,8 @@
+transcripts/
+.venv/
+__pycache__/
+.claude/
+.pytest_cache/
+comparisons/
+inital....txt
+.DS_Store
