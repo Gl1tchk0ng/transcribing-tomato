@@ -6,7 +6,8 @@
 ![Python 3.13](https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white)
 ![uv](https://img.shields.io/badge/managed_by-uv-de5fe9)
 ![Whisper large-v3-turbo](https://img.shields.io/badge/model-Whisper_turbo_%2B_Apex-10a37f)
-![Hinglish](https://img.shields.io/badge/language-Hindi_%E2%86%94_English-FF9933)
+![Hinglish](https://img.shields.io/badge/tested_on-Hindi_%E2%86%94_English-FF9933)
+![Other languages](https://img.shields.io/badge/other_languages-possible,_untested-f59e0b)
 ![No auto-captions](https://img.shields.io/badge/auto--captions-never-e11d48)
 ![100% local](https://img.shields.io/badge/runs-100%25_local-2563eb)
 ![Apex: 0 looped windows](https://img.shields.io/badge/Apex-0_looped_windows-16a34a)
@@ -110,6 +111,34 @@ uv run python align.py "URL" --start 2190
 
 On python.org builds of Python, the aligner download can fail with an SSL certificate error. If so, prefix the command with `SSL_CERT_FILE=$(uv run python -c "import certifi;print(certifi.where())")`.
 
+### …use it for other languages?
+
+Hinglish is what we tested, but the pipeline isn't tied to Hindi. Pause cutting, chunking, resuming and stitching work for any language Whisper knows (about 100). Only the speech model is language-specific, and you can swap it:
+
+```bash
+# Tamil lecture, plain Whisper turbo in Tamil
+uv run python transcribe.py "URL" --language ta
+
+# Any Whisper fine-tune converted to MLX, e.g. a Telugu or Bengali model from Hugging Face
+uv run python transcribe.py "URL" --model <hf-user>/<whisper-telugu-mlx> --language te
+
+# Mixed-language video: Hindi/English windows go to Apex, anything else to turbo in its own language
+uv run python compare.py "URL" --start 600 --modes routed,apex
+```
+
+Where it should help:
+
+| Speech | Language code | Notes |
+|---|---|---|
+| Tamil, Tamil-English ("Tanglish") | `ta` | |
+| Telugu, Telugu-English | `te` | |
+| Bengali, Marathi, Gujarati, Punjabi | `bn`, `mr`, `gu`, `pa` | |
+| Kannada, Malayalam | `kn`, `ml` | |
+| Urdu, Urdu-English | `ur` | Close to Hindi when spoken, so Apex may already do well |
+| Spanish-English, Tagalog-English, Arabic-English | `es`, `tl`, `ar` | Code-switching outside India works the same way |
+
+**None of these have been tested yet.** Expect the same pattern we saw with Hindi: plain turbo can loop or translate on mixed-language speech, and a fine-tune trained on that language mix is what fixed it. The compare tool is the fastest way to check a new language: run `compare.py` on a 5-minute slice and read the report. One limitation: the word-timestamp aligner (`align.py`) currently expects Latin-script text, so languages written in their own script (Tamil, Bengali and so on) would first need converting to Latin letters, for example with the `uroman` tool.
+
 ## What we tried, and what we found
 
 All tests ran on an M1 with 8 GB of RAM, on 5-minute clips of a 2 h 38 m Hindi-English lecture. The main clip was 36:30–41:30. The second, 46:30–51:30, is heavier on English and was used for the language-routing tests. Times are for those 300 seconds of audio, and the same run can vary by about ±10 s.
@@ -164,7 +193,6 @@ At 2.7× realtime, a 2.5-hour lecture takes roughly 55 minutes. Running the alig
 - [ ] Split a playlist across several machines
 - [ ] An NVIDIA version, using the original [Apex weights](https://huggingface.co/Oriserve/Whisper-Hindi2Hinglish-Apex)
 
-**Other languages:** cutting, chunking, aligning and stitching work for any language. The speech model doesn't: Apex only knows Hindi. `routed` mode already sends other detected languages to plain Whisper, but it hasn't been tested on non-Hindi audio, and good results will need a fine-tuned model per language.
 
 ## Background
 
