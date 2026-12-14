@@ -1,4 +1,4 @@
-# yt-hinglish-transcribe
+# Transcribing Tomato
 
 > Local CLI that turns a YouTube video or playlist URL into exact, timestamped transcripts (video link on line 1), using Whisper-class models on MLX. Built for long Hindi-English code-switched ("Hinglish") lectures. Apple Silicon only; tested on an M1 with 8 GB RAM.
 
@@ -10,19 +10,19 @@
 
 ## Docs
 
-- [README](https://github.com/Gl1tchk0ng/yt-hinglish-transcribe/blob/main/README.md): quick start, how-to recipes, results table and roadmap
-- [ADR 0001: Whisper-only local transcription](https://github.com/Gl1tchk0ng/yt-hinglish-transcribe/blob/main/docs/adr/0001-whisper-only-local-transcription.md): why there's no caption path, and the output format
-- [ADR 0002: chunking and the parallelism plan](https://github.com/Gl1tchk0ng/yt-hinglish-transcribe/blob/main/docs/adr/0002-chunked-transcription-and-parallel-plan.md): flat-RAM chunking and benchmarks
-- [ADR 0003: batching and language lanes](https://github.com/Gl1tchk0ng/yt-hinglish-transcribe/blob/main/docs/adr/0003-batching-and-language-lanes-findings.md): batching gives no gain, routing findings, the move to Apex + alignment
+- [README](https://github.com/Gl1tchk0ng/transcribing-tomato/blob/main/README.md): quick start, how-to recipes, results table and roadmap
+- [ADR 0001: Whisper-only local transcription](https://github.com/Gl1tchk0ng/transcribing-tomato/blob/main/docs/adr/0001-whisper-only-local-transcription.md): why there's no caption path, and the output format
+- [ADR 0002: chunking and the parallelism plan](https://github.com/Gl1tchk0ng/transcribing-tomato/blob/main/docs/adr/0002-chunked-transcription-and-parallel-plan.md): flat-RAM chunking and benchmarks
+- [ADR 0003: batching and language lanes](https://github.com/Gl1tchk0ng/transcribing-tomato/blob/main/docs/adr/0003-batching-and-language-lanes-findings.md): batching gives no gain, routing findings, the move to Apex + alignment
 
 ## Code
 
-- [transcribe.py](https://github.com/Gl1tchk0ng/yt-hinglish-transcribe/blob/main/transcribe.py): main CLI that takes a URL and writes `<id>.txt` and `<id>.json`, resumable
-- [compare.py](https://github.com/Gl1tchk0ng/yt-hinglish-transcribe/blob/main/compare.py): side-by-side harness for modes (hi, en, mixed, apex, routed), VAD and batch size on a clip
-- [align.py](https://github.com/Gl1tchk0ng/yt-hinglish-transcribe/blob/main/align.py): Apex + torchaudio MMS_FA forced alignment, giving word timestamps
-- [routed.py](https://github.com/Gl1tchk0ng/yt-hinglish-transcribe/blob/main/routed.py): per-window language routing (hi/en to Apex, other languages to turbo)
+- [transcribe.py](https://github.com/Gl1tchk0ng/transcribing-tomato/blob/main/transcribe.py): main CLI that takes a URL and writes `<id>.txt` and `<id>.json`, resumable
+- [compare.py](https://github.com/Gl1tchk0ng/transcribing-tomato/blob/main/compare.py): side-by-side harness for modes (hi, en, mixed, apex, routed), VAD and batch size on a clip
+- [align.py](https://github.com/Gl1tchk0ng/transcribing-tomato/blob/main/align.py): Apex + torchaudio MMS_FA forced alignment, giving word timestamps
+- [routed.py](https://github.com/Gl1tchk0ng/transcribing-tomato/blob/main/routed.py): per-window language routing (hi/en to Apex, other languages to turbo)
 
 ## Optional
 
-- [Research report: fast Hinglish lecture transcription](https://github.com/Gl1tchk0ng/yt-hinglish-transcribe/blob/main/reports/Fast%20Hinglish%20lecture%20transcription.md): literature review of speed-ups and code-switched ASR
-- [Tests](https://github.com/Gl1tchk0ng/yt-hinglish-transcribe/blob/main/tests/test_transcribe.py): pytest unit tests
+- [Research report: fast Hinglish lecture transcription](https://github.com/Gl1tchk0ng/transcribing-tomato/blob/main/reports/Fast%20Hinglish%20lecture%20transcription.md): literature review of speed-ups and code-switched ASR
+- [Tests](https://github.com/Gl1tchk0ng/transcribing-tomato/blob/main/tests/test_transcribe.py): pytest unit tests

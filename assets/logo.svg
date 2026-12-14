@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="200" height="200" role="img" aria-label="Transcribing Tomato logo: a tomato wearing headphones with a sound-wave smile">
+  <!-- headphone band -->
+  <path d="M42 128 C42 58 198 58 198 128" fill="none" stroke="#1f2937" stroke-width="12" stroke-linecap="round"/>
+  <!-- tomato body -->
+  <ellipse cx="120" cy="145" rx="82" ry="72" fill="#e53935"/>
+  <ellipse cx="120" cy="150" rx="82" ry="67" fill="#d32f2f" opacity="0.35"/>
+  <!-- shine -->
+  <ellipse cx="82" cy="115" rx="18" ry="11" fill="#ffffff" opacity="0.55" transform="rotate(-30 82 115)"/>
+  <!-- leaves -->
+  <path d="M120 80 L100 66 L113 86 L88 86 L112 94 L120 106 L128 94 L152 86 L127 86 L140 66 Z" fill="#2e7d32"/>
+  <path d="M120 84 C118 70 122 60 130 52" fill="none" stroke="#2e7d32" stroke-width="6" stroke-linecap="round"/>
+  <!-- ear cups -->
+  <rect x="26" y="118" width="26" height="46" rx="10" fill="#374151"/>
+  <rect x="188" y="118" width="26" height="46" rx="10" fill="#374151"/>
+  <!-- eyes -->
+  <circle cx="98" cy="138" r="8" fill="#1f2937"/>
+  <circle cx="142" cy="138" r="8" fill="#1f2937"/>
+  <circle cx="101" cy="135" r="2.5" fill="#fff"/>
+  <circle cx="145" cy="135" r="2.5" fill="#fff"/>
+  <!-- sound-wave smile -->
+  <path d="M90 170 L98 170 L102 160 L108 182 L114 154 L120 186 L126 156 L132 180 L138 162 L142 170 L150 170" fill="none" stroke="#fff8e1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,6 +1,10 @@
-# yt-hinglish-transcribe
+<p align="center"><img src="assets/logo.svg" width="180" alt="Transcribing Tomato logo: a tomato wearing headphones"></p>
 
-[![tests](https://github.com/Gl1tchk0ng/yt-hinglish-transcribe/actions/workflows/tests.yml/badge.svg)](https://github.com/Gl1tchk0ng/yt-hinglish-transcribe/actions/workflows/tests.yml)
+<h1 align="center">Transcribing Tomato 🍅</h1>
+
+<p align="center"><b>Exact, timestamped transcripts of long Hindi-English (Hinglish) YouTube videos, locally on Apple Silicon.</b></p>
+
+[![tests](https://github.com/Gl1tchk0ng/transcribing-tomato/actions/workflows/tests.yml/badge.svg)](https://github.com/Gl1tchk0ng/transcribing-tomato/actions/workflows/tests.yml)
 ![Apple Silicon only](https://img.shields.io/badge/Apple_Silicon-only-000000?logo=apple&logoColor=white)
 ![MLX](https://img.shields.io/badge/runs_on-MLX-ff6f00)
 ![Python 3.13](https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white)
@@ -29,8 +33,8 @@ You need [uv](https://docs.astral.sh/uv/) and ffmpeg:
 brew install ffmpeg
 curl -LsSf https://astral.sh/uv/install.sh | sh
 
-git clone https://github.com/Gl1tchk0ng/yt-hinglish-transcribe.git
-cd yt-hinglish-transcribe
+git clone https://github.com/Gl1tchk0ng/transcribing-tomato.git
+cd transcribing-tomato
 uv sync
 
 # Transcribe one video (the model, ~1.6 GB, downloads on the first run)
