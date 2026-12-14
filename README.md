@@ -1,5 +1,17 @@
 # yt-hinglish-transcribe
 
+[![tests](https://github.com/Gl1tchk0ng/yt-hinglish-transcribe/actions/workflows/tests.yml/badge.svg)](https://github.com/Gl1tchk0ng/yt-hinglish-transcribe/actions/workflows/tests.yml)
+![Apple Silicon only](https://img.shields.io/badge/Apple_Silicon-only-000000?logo=apple&logoColor=white)
+![MLX](https://img.shields.io/badge/runs_on-MLX-ff6f00)
+![Python 3.13](https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white)
+![uv](https://img.shields.io/badge/managed_by-uv-de5fe9)
+![Whisper large-v3-turbo](https://img.shields.io/badge/model-Whisper_turbo_%2B_Apex-10a37f)
+![Hinglish](https://img.shields.io/badge/language-Hindi_%E2%86%94_English-FF9933)
+![No auto-captions](https://img.shields.io/badge/auto--captions-never-e11d48)
+![100% local](https://img.shields.io/badge/runs-100%25_local-2563eb)
+![Apex: 0 looped windows](https://img.shields.io/badge/Apex-0_looped_windows-16a34a)
+![Speed](https://img.shields.io/badge/speed-up_to_6%C3%97_realtime_on_M1-7c3aed)
+
 Paste a YouTube link, get back an exact, timestamped transcript, with the video link on the first line. It works on single videos and whole playlists. It runs entirely on your Mac.
 
 It's built for the awkward case: long lectures (2–3 hours) where the speaker switches between Hindi and English mid-sentence. Generic speech-to-text either loops on that kind of audio or quietly translates it into English. This tool tries hard to write down *what was actually said*. Our test material was NEET biology lectures, but nothing in it is specific to them.
@@ -156,6 +168,12 @@ At 2.7× realtime, a 2.5-hour lecture takes roughly 55 minutes. Running the alig
 
 ## Background
 
-The reasoning behind each design choice is in [docs/adr/](docs/adr/), and a literature review on making this faster is in [reports/](reports/). Run the tests with `uv run pytest`.
+This tool was built to support a larger project that needs exact, timestamped transcripts of long lecture videos. It's kept separate because it's useful by itself wherever spoken, mixed-language video has to become reliable text:
 
-Built on [mlx-whisper](https://github.com/ml-explore/mlx-examples/tree/main/whisper), [Apex](https://huggingface.co/Oriserve/Whisper-Hindi2Hinglish-Apex) by Oriserve (Apache-2.0; [MLX copy](https://huggingface.co/knownsense/whisper-hindi-apex-mlx)), [torchaudio's MMS aligner](https://pytorch.org/audio/stable/pipelines.html), [Silero VAD](https://github.com/snakers4/silero-vad) and [yt-dlp](https://github.com/yt-dlp/yt-dlp). Each has its own license. Please respect YouTube's terms and the rights of the people whose videos you transcribe.
+- **Searchable lecture archives:** find the exact moment a topic comes up in hours of classes.
+- **Study notes and revision material:** turn long lectures into text that can be summarised, quizzed on or turned into flashcards.
+- **Question generation and tutoring tools:** give an LLM the teacher's actual words, with timestamps that link back to the video.
+- **Subtitles and accessibility:** a starting point for captions on Hinglish content, where auto-captions do badly.
+- **Content repurposing:** blog posts, show notes or chapter markers from long videos and podcasts.
+- **Research on code-switched speech:** a test harness (`compare.py`) for measuring how speech models handle Hindi-English switching.
+- **Datasets:** timestamped transcripts for building search or retrieval over a channel's back catalogue.
