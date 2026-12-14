@@ -1,174 +1,161 @@
-# yt-hinglish-transcribe: local transcription of long code-switched YouTube videos
+# yt-hinglish-transcribe
 
-Give it a YouTube video or playlist URL. It writes an exact, timestamped transcript for each video, and the first line of each transcript is the video's YouTube link. Everything runs locally with Whisper-class models on [MLX](https://github.com/ml-explore/mlx). It is built for long lectures that mix languages mid-sentence, such as Hindi-English ("Hinglish"). The test material was 2–3 hour NEET biology lectures. It **never uses YouTube auto-captions**. That is by design: the transcripts feed work that needs the exact spoken text and accurate timestamps, and auto-captions are poor at both for code-switched speech.
+Paste a YouTube link, get back an exact, timestamped transcript, with the video link on the first line. It works on single videos and whole playlists. It runs entirely on your Mac.
 
-> **Apple Silicon only.** MLX runs only on Apple Silicon Macs. Tested on an M1 with 8 GB RAM. An NVIDIA port is on the roadmap.
+It's built for the awkward case: long lectures (2–3 hours) where the speaker switches between Hindi and English mid-sentence. Generic speech-to-text either loops on that kind of audio or quietly translates it into English. This tool tries hard to write down *what was actually said*. Our test material was NEET biology lectures, but nothing in it is specific to them.
 
-## Requirements and install
+> **Apple Silicon only.** Everything runs on [MLX](https://github.com/ml-explore/mlx), which needs an M-series Mac. It was developed and tested on an M1 with 8 GB of RAM.
 
-| Need | How to get it |
-|---|---|
-| macOS on Apple Silicon (M1 or later) | — |
-| [uv](https://docs.astral.sh/uv/) (Python ≥ 3.13 is managed by uv) | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
-| ffmpeg | `brew install ffmpeg` |
-| Python dependencies (mlx-whisper, yt-dlp, torchaudio, silero-vad) | `uv sync` |
+It never uses YouTube's auto-captions. They're too rough on mixed-language speech, and the transcripts are meant for work that depends on exact wording and accurate timestamps.
 
-Models download from Hugging Face on first use. `mlx-community/whisper-large-v3-turbo` is about 1.6 GB.
+## Quick start
 
-If the MMS aligner download (used by `align.py`) fails with an SSL certificate error, which happens on python.org builds of Python, point it at certifi's bundle:
+You need [uv](https://docs.astral.sh/uv/) and ffmpeg:
 
-```sh
-SSL_CERT_FILE=$(uv run python -c "import certifi;print(certifi.where())") uv run python align.py ...
+```bash
+brew install ffmpeg
+curl -LsSf https://astral.sh/uv/install.sh | sh
+
+git clone https://github.com/Gl1tchk0ng/yt-hinglish-transcribe.git
+cd yt-hinglish-transcribe
+uv sync
+
+# Transcribe one video (the model, ~1.6 GB, downloads on the first run)
+uv run python transcribe.py "https://www.youtube.com/watch?v=VIDEO_ID"
 ```
 
-Run the tests with `uv run pytest`.
-
-## Usage
-
-### Transcribe a video or playlist
-
-```sh
-uv run python transcribe.py <youtube-url> [--out transcripts] [--language hi] [--chunk-min 10] [--words] [--model ...]
-```
-
-| Flag | Default | Meaning |
-|---|---|---|
-| `--out` | `transcripts` | Output folder. Audio is cached in `<out>/audio/` and deleted after each video. |
-| `--language` | auto-detect | Force a language, e.g. `hi` or `en`. The first chunk's detected language is locked in for the rest of the video. |
-| `--chunk-min` | `10` | Minutes of audio decoded per pass. Lower it to use less RAM. Peak memory is about the model plus a fixed overhead, whatever the video's length. |
-| `--words` | off | Per-word timestamps in the `.json`. Roughly halves the speed. |
-| `--model` | `mlx-community/whisper-large-v3-turbo` | Any mlx-whisper model, e.g. `mlx-community/whisper-small-mlx` on low-RAM machines. |
-
-Output per video:
-
-- `transcripts/<id>.txt`: the URL, then the title, then one `[HH:MM:SS] text` line per segment.
-- `transcripts/<id>.json`: the raw Whisper result.
+A progress bar shows each 10-minute chunk as it goes. When it's done you'll find `transcripts/VIDEO_ID.txt`:
 
 ```text
-https://www.youtube.com/watch?v=<id>
-<video title>
+https://www.youtube.com/watch?v=VIDEO_ID
+Video title
 
-[00:38:26] मेंडल का जन्म कब हुआ
-[00:38:30] ...
+[00:36:30] Hamne ye artificial selection aur domestication se banai hai.
+[00:36:43] We must however recognize that though our ancestors knew about the inheritance...
 ```
 
-Segments that look like a Whisper repetition loop (compression ratio > 2.4) are written as `[unclear audio]` in the `.txt`. The raw text stays in the `.json`.
+There's also a `.json` next to it with the raw model output. (The sample above is from the Apex pipeline described below. Today's default model, Whisper turbo, writes the Hindi parts in Devanagari.)
 
-**Resuming:** the `.txt` file is the "done" marker. It is written to a temp file and renamed only once the video is complete. Re-running the same command skips finished videos, so you can resume a crashed or interrupted playlist run. If one video fails, the error is printed and the run moves on to the next.
+## How do I…
 
-### Compare pipelines on a clip (`compare.py`)
+### …transcribe a whole playlist?
 
-```sh
-uv run python compare.py <youtube-url> [--start SEC] [--dur 300] [--modes mixed,en,hi,apex,routed] [--vad ffmpeg|silero] [--batches 1,4,8]
+Pass the playlist link. Videos are done one at a time:
+
+```bash
+uv run python transcribe.py "https://www.youtube.com/playlist?list=PLAYLIST_ID" --out transcripts
 ```
 
-- Cuts the clip into windows of 30 s or less at pauses, then times each mode on it.
-- Without `--start`, it scans the whole video and picks the slot with the most Hindi/English switches.
-- Modes:
-  - `mixed`, `en`, `hi`: turbo with auto, English or Hindi language tokens.
-  - `apex`: the Hinglish fine-tune.
-  - `routed`: see [Language routing](#language-routing-routedpy).
-- `--vad` chooses how the windows are cut: ffmpeg `silencedetect` (the default) or Silero VAD.
-- Writes a `report.md` and one transcript per mode to `comparisons/<id>_<start>_<vad>/`.
+If the run stops (crash, closed laptop, Ctrl-C), run the same command again. Finished videos are skipped: a `.txt` file is only written once its video is complete, so it doubles as the "done" marker. If one video fails, the error is printed and the run moves on.
 
-### Timestamp experiment (`align.py`)
+### …run it on a Mac with little RAM?
 
-```sh
-uv run python align.py <youtube-url> --start 2190 [--dur 300] [--checks 10]
+Audio is decoded in chunks, so memory stays flat however long the video is. Make the chunks smaller, or use a smaller model, if you're tight:
+
+```bash
+uv run python transcribe.py "URL" --chunk-min 5 --model mlx-community/whisper-small-mlx
 ```
 
-Compares two ways to get timestamps out of Apex: (A) 10 s windows, and (B) 30 s windows followed by torchaudio MMS forced alignment, which gives per-word times. It then re-transcribes random aligned lines to check the alignment.
+### …get per-word timestamps?
 
-## Results on a 5-minute test clip
+```bash
+uv run python transcribe.py "URL" --words
+```
 
-All runs used an M1 with 8 GB RAM.
+The word times go into the `.json`. This roughly halves the speed. The faster route, forced alignment, is described below; it isn't wired into `transcribe.py` yet.
 
-- Main clip: 36:30–41:30 of a Hindi-English biology lecture.
-- Second clip: 46:30–51:30 of the same lecture. It is more English-heavy and was used for the routing tests.
-- Times are for 300 s of audio. Expect about ±10 s of noise from run to run.
-- "Looped windows" means windows lost to repetition loops (`[unclear audio]`). Each one loses up to 30 s of speech.
+### …force a language?
 
-| Approach | Clip | Time / 300 s | × realtime | Looped windows | Notes |
-|---|---|---|---|---|---|
-| Built-in `mlx_whisper.transcribe` (turbo) | earlier 5-min clip | 165 s | 1.8× | – | 332 s (0.9×) with word timestamps |
-| Pause-cut windows, turbo, batch 1 / 4 / 8 | 36:30 | 66.5 / 67.2 / 69.6 s | 4.51 / 4.46 / 4.31× | 3 / 12 | Batching gives no gain: the GPU is already saturated at batch 1 |
-| Turbo forced `hi` | 36:30 | 56.2 s | 5.34× | 3 / 12 | Faithful text in Devanagari, with English terms transliterated |
-| Turbo forced `en` | 36:30 | 55.1 s | 5.44× | – | **Translates** the Hinglish parts |
-| Turbo `mixed` (auto language) | 36:30 | 58.0 s | 5.17× | – | **Translates** too: 45 of 94 lines came out as English |
-| Silero VAD vs ffmpeg silencedetect (turbo `hi`) | 36:30 | 49.7 vs 67.4 s | 6.03 vs 4.45× | 3 vs 3 | No consistent gain. Silero skipped only 6 s, and the same windows looped |
-| **Apex** Hinglish fine-tune | 36:30 / 46:30 | 48.0 / 48.5 s | 6.25 / 6.18× | **0** | Roman-script Hinglish. Only one timestamp per window (about 25–30 s) |
-| Apex, 10 s windows | 36:30 | 179.8 s | 1.67× | – | 36 timestamps, 8.3 s apart on average. Too slow |
-| **Apex + MMS forced alignment** | 36:30 | 109.4 s | 2.74× | – | 110 lines, 895 word times, 2.7 s average gap. Alignment took 47.7 s in this run; a separate timing of the model alone was 37 s on CPU vs 27 s on the M1 GPU |
-| Routing with tiny LID (turbo `en` lane when English share ≥ 0.9, else Apex) | 36:30 / 46:30 | 48.1 / 54.7 s | 6.23 / 5.49× | 0 | Routed nothing to English, so the transcript matched Apex alone. Removing it saved 0–6 s |
-| Routing with turbo as LID | 46:30 | 95.9 s | 3.13× | 0 | Sent 5 Hinglish windows to the `en` lane, which **translated** them. Turbo forced `hi` looped on **9/12** windows of this clip (72.8 s) |
+```bash
+uv run python transcribe.py "URL" --language hi
+```
 
-The same moment (46:30 clip), transcribed two ways:
+By default the first chunk's detected language is locked in for the rest of the video. Don't force `en` on Hinglish audio: Whisper will translate it instead of transcribing it (see the results below).
 
-| Apex | Turbo, English lane |
+### …compare approaches on my own video?
+
+`compare.py` takes a 5-minute slice of any video and runs several setups on it side by side, then writes a report:
+
+```bash
+uv run python compare.py "URL" --start 2190 --dur 300 --modes hi,apex,routed
+```
+
+| Mode | What it runs |
+|---|---|
+| `hi`, `en`, `mixed` | Whisper turbo, forced to Hindi, forced to English, or auto-detecting per window |
+| `apex` | The Hinglish fine-tune (see below) |
+| `routed` | Picks a language per window: Hindi or English go to Apex, any other language goes to turbo in that language |
+
+Leave out `--start` and it scans the whole video and picks the stretch with the most language switching. Add `--vad silero` to cut windows with Silero VAD instead of ffmpeg's silence detection. Reports land in `comparisons/`.
+
+### …get accurate timestamps from Apex?
+
+Apex writes excellent text but no timestamps inside its 30-second windows. `align.py` fixes that with a forced aligner (Meta's MMS model via torchaudio): it takes Apex's words and finds where each one is in the audio.
+
+```bash
+uv run python align.py "URL" --start 2190
+```
+
+On python.org builds of Python, the aligner download can fail with an SSL certificate error. If so, prefix the command with `SSL_CERT_FILE=$(uv run python -c "import certifi;print(certifi.where())")`.
+
+## What we tried, and what we found
+
+All tests ran on an M1 with 8 GB of RAM, on 5-minute clips of a 2 h 38 m Hindi-English lecture. The main clip was 36:30–41:30. The second, 46:30–51:30, is heavier on English and was used for the language-routing tests. Times are for those 300 seconds of audio, and the same run can vary by about ±10 s.
+
+A "looped window" is a stretch where the model got stuck repeating itself, so up to 30 s of speech was lost.
+
+| What we tried | Time for 5 min | Speed | Looped windows | What happened |
+|---|---|---|---|---|
+| Whisper's built-in long-audio mode (turbo) | 165 s | 1.8× | – | The baseline (on an earlier clip). Word timestamps made it 0.9× |
+| Cutting audio at pauses into ≤30 s windows (turbo) | 66.5 s | 4.5× | 3 of 12 | 2.5× faster than the built-in mode |
+| Same, batches of 4 and 8 | 67.2 / 69.6 s | 4.5 / 4.3× | – | No gain: the M1 is already busy at one window at a time |
+| Turbo forced to Hindi | 56.2 s | 5.3× | 3 of 12 | Devanagari output; English terms get garbled |
+| Turbo forced to English | 55.1 s | 5.4× | – | **Translates** instead of transcribing: "doodh" (milk) became "blood" |
+| Turbo auto-detecting per window | 58.0 s | 5.2× | – | Also translates the English-heavy windows |
+| Silero VAD instead of ffmpeg pauses | 49.7 s vs 67.4 s | – | 3 vs 3 | No reliable gain on continuous lecture speech |
+| **Apex** (Hinglish fine-tune) | 48.0 s | 6.2× | **0** | Exact Hinglish in Roman script, but one timestamp per ~30 s |
+| Apex with 10 s windows, for more timestamps | 179.8 s | 1.7× | – | Each short window still costs a full 30 s of work. Too slow |
+| **Apex + forced alignment** | 109.4 s | 2.7× | 0 | 110 timestamped lines and a time for each of the 895 words |
+| Language routing with whisper-tiny | 48.1 s | 6.2× | 0 | Sent nothing to English. Same text as Apex alone |
+| Language routing with turbo as the detector (English-heavy clip) | 95.9 s | 3.1× | 0 | Sent 5 Hinglish windows to English, and they came out **translated** |
+
+On the English-heavy clip, turbo forced to Hindi looped on 9 of 12 windows, while Apex looped on none.
+
+Here's what translation looks like, on the same few seconds of audio:
+
+| Apex (what she said) | Turbo's English path |
 |---|---|
 | Kyon us samay mandal ko success nahin mil pai? | Why did Mendel not get success? |
+| aur phir aae tin pharishhte ("then came three angels") | And then three species came. |
 
-## Key findings
+The English version reads fine, which is exactly the problem: it isn't what was said.
 
-- **Cutting at pauses beats Whisper's built-in long-form loop.** Independent windows of 30 s or less run at about 4.5–5.4× realtime, against 1.8× for `mlx_whisper.transcribe`.
-- **Batching does not help on an M1.** Batch 1, 4 and 8 run at the same speed because turbo is already encoder-bound.
-- **Never force or route Hinglish to English.** Whisper translates instead of transcribing. For example, "doodh" (milk) came out as "blood". The per-window English share is a continuum (0.03–0.95), so no threshold is safe.
-- **Turbo forced to `hi` loops on real lectures:** 3 of 12 windows on one clip and 9 of 12 on the other. The loops come from the audio, not from how the windows are cut.
-- **The Apex fine-tune fixes the loops and is the fastest option:** 0 looped windows, at about 6× realtime. Its output is Roman-script Hinglish, so some words come out ambiguous ("mandal" for Mendel).
-- **Apex has no timestamp tokens.** MMS forced alignment restores line and word timestamps for about 2.7× realtime overall. That is still faster than the built-in transcribe with words (0.9×).
-- **Choose the language per video, not per window.** Per-window language routing never helped on Hinglish.
+### What we took away
 
-**Recommended pipeline:** audio → pause cuts (windows of 30 s or less) → Apex → MMS forced aligner.
+- **Cut at pauses, and let every window stand alone.** That alone took us from 1.8× to about 4.5–5× realtime.
+- **Don't bother batching on an M1.** It's limited by memory speed, not by how many windows run at once.
+- **Never send Hinglish to an English model.** Whisper translates it, and the result looks plausible enough that you might not notice.
+- **A fine-tuned model beats clever routing.** Apex was trained on Indian-accented Hindi with English mixed in, so it doesn't loop and doesn't translate.
+- **A forced aligner gives back the timestamps.** Apex supplies the words and the aligner supplies the times, at an overall speed of about 2.7× realtime.
 
-## Language routing (`routed.py`)
+At 2.7× realtime, a 2.5-hour lecture takes roughly 55 minutes. Running the aligner on the GPU should bring that to about 45.
 
-`compare.py --modes routed` picks a language for each window with `whisper-tiny`, then sends it down one of two paths:
+## Where it's heading
 
-| Detected language | Decoded by |
-|---|---|
-| Hindi or English | Apex. It handles code-switched Hindi-English by itself. |
-| Any other language | Turbo, transcribing in that language |
+`transcribe.py` works end to end today with Whisper turbo. Next up:
 
-This rule is groundwork for other languages and is **untested on non-Hindi audio**. Other regional or code-switched languages (e.g. Tamil-English) will need their own fine-tuned model to get the quality Apex gives for Hinglish.
+- [ ] Make Apex + forced alignment the default pipeline in `transcribe.py`
+- [ ] Test on a full lecture, and on other teachers
+- [ ] A hand-checked reference transcript, so accuracy can be measured rather than eyeballed
+- [ ] Smaller (8-bit / 4-bit) models for low-RAM Macs
+- [ ] Align one window on the CPU while the GPU transcribes the next
+- [ ] Split a playlist across several machines
+- [ ] An NVIDIA version, using the original [Apex weights](https://huggingface.co/Oriserve/Whisper-Hindi2Hinglish-Apex)
 
-## Status and roadmap
+**Other languages:** cutting, chunking, aligning and stitching work for any language. The speech model doesn't: Apex only knows Hindi. `routed` mode already sends other detected languages to plain Whisper, but it hasn't been tested on non-Hindi audio, and good results will need a fine-tuned model per language.
 
-`transcribe.py` works end to end today with turbo. Not done yet:
+## Background
 
-- [ ] Wire the recommended Apex + MMS aligner pipeline into `transcribe.py`
-- [ ] Full-lecture run with the new pipeline
-- [ ] Quantized (4-bit) models for RAM headroom
-- [ ] Overlap the CPU stages (download, decoding, alignment) with GPU transcription
-- [ ] Split a playlist across several machines through a shared queue
-- [ ] NVIDIA port using the original [Oriserve/Whisper-Hindi2Hinglish-Apex](https://huggingface.co/Oriserve/Whisper-Hindi2Hinglish-Apex) weights
+The reasoning behind each design choice is in [docs/adr/](docs/adr/), and a literature review on making this faster is in [reports/](reports/). Run the tests with `uv run pytest`.
 
-## Project layout
-
-| Path | What it is |
-|---|---|
-| `transcribe.py` | Main CLI: URL → `transcripts/<id>.txt` + `.json` |
-| `compare.py` | Benchmark harness: modes, VAD, batch sizes on a clip |
-| `routed.py` | Per-window language routing (Apex for hi/en, turbo otherwise) |
-| `align.py` | Apex + MMS forced-alignment timestamp experiment |
-| `tests/` | pytest tests |
-| `docs/adr/` | Architecture decision records |
-| `reports/` | Literature review on fast Hinglish transcription |
-
-## Decisions
-
-- [ADR 0001](docs/adr/0001-whisper-only-local-transcription.md): always transcribe locally with Whisper, with no caption path.
-- [ADR 0002](docs/adr/0002-chunked-transcription-and-parallel-plan.md): chunked transcription for flat RAM use, and a plan for parallelism.
-- [ADR 0003](docs/adr/0003-batching-and-language-lanes-findings.md): findings on batching and language lanes, and the move to Apex + alignment.
-
-## Credits and licenses
-
-| Component | Use |
-|---|---|
-| [Oriserve/Whisper-Hindi2Hinglish-Apex](https://huggingface.co/Oriserve/Whisper-Hindi2Hinglish-Apex) (Apache-2.0) | Hinglish fine-tune of Whisper large-v3-turbo |
-| [knownsense/whisper-hindi-apex-mlx](https://huggingface.co/knownsense/whisper-hindi-apex-mlx) | MLX conversion of Apex |
-| [mlx-whisper](https://github.com/ml-explore/mlx-examples/tree/main/whisper) | Whisper on Apple Silicon |
-| [torchaudio MMS_FA](https://pytorch.org/audio/stable/pipelines.html) | CTC forced alignment |
-| [Silero VAD](https://github.com/snakers4/silero-vad) | Optional voice activity detection |
-| [yt-dlp](https://github.com/yt-dlp/yt-dlp) | Playlist expansion and audio download |
-
-Each model and library is under its own license. You are responsible for complying with YouTube's Terms of Service and the rights of the content owners for any video you download or transcribe.
+Built on [mlx-whisper](https://github.com/ml-explore/mlx-examples/tree/main/whisper), [Apex](https://huggingface.co/Oriserve/Whisper-Hindi2Hinglish-Apex) by Oriserve (Apache-2.0; [MLX copy](https://huggingface.co/knownsense/whisper-hindi-apex-mlx)), [torchaudio's MMS aligner](https://pytorch.org/audio/stable/pipelines.html), [Silero VAD](https://github.com/snakers4/silero-vad) and [yt-dlp](https://github.com/yt-dlp/yt-dlp). Each has its own license. Please respect YouTube's terms and the rights of the people whose videos you transcribe.
